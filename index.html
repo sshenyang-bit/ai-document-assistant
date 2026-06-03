@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Document Assistant — Client Meeting Processor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Newsreader:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#15201c;
+    --paper:#f4f1ea;
+    --card:#fbfaf6;
+    --green:#1f4536;
+    --green-soft:#2d6049;
+    --gold:#9a7b3f;
+    --line:#ddd6c7;
+    --muted:#6b6557;
+    --shadow:0 1px 2px rgba(21,32,28,.04),0 8px 30px rgba(21,32,28,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:'Newsreader',Georgia,serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(circle at 1px 1px, rgba(21,32,28,.025) 1px, transparent 0);
+    background-size:22px 22px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px;}
+
+  /* Header */
+  header{padding:46px 0 30px;border-bottom:1px solid var(--line);}
+  .badge{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--gold);margin-bottom:14px;
+  }
+  h1{
+    font-family:'Fraunces',serif;font-weight:500;font-size:clamp(30px,5vw,46px);
+    line-height:1.05;letter-spacing:-.01em;color:var(--green);max-width:18ch;
+  }
+  .lede{margin-top:16px;font-size:18px;color:var(--muted);max-width:60ch;}
+  .demo-note{
+    margin-top:20px;display:inline-flex;align-items:center;gap:9px;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.02em;
+    background:rgba(31,69,54,.06);border:1px solid rgba(31,69,54,.18);
+    color:var(--green-soft);padding:8px 14px;border-radius:30px;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green-soft);
+    box-shadow:0 0 0 0 rgba(45,96,73,.5);animation:pulse 2.4s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(45,96,73,.4)}70%{box-shadow:0 0 0 7px rgba(45,96,73,0)}100%{box-shadow:0 0 0 0 rgba(45,96,73,0)}}
+
+  /* Samples */
+  .samples{padding:30px 0 10px;}
+  .samples-label{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:12px;}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;}
+  .chip{
+    font-family:'Newsreader',serif;font-size:15px;cursor:pointer;
+    background:var(--card);border:1px solid var(--line);color:var(--ink);
+    padding:9px 16px;border-radius:7px;transition:all .18s ease;
+  }
+  .chip:hover{border-color:var(--green-soft);transform:translateY(-1px);box-shadow:var(--shadow);}
+  .chip.active{background:var(--green);color:#f4f1ea;border-color:var(--green);}
+
+  /* Workbench */
+  .work{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:24px 0 0;}
+  @media(max-width:780px){.work{grid-template-columns:1fr;}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;}
+  .panel-head{padding:14px 18px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;}
+  .panel-title{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--green-soft);}
+  textarea{
+    width:100%;border:none;background:transparent;resize:vertical;min-height:300px;
+    padding:18px;font-family:'Newsreader',serif;font-size:15.5px;line-height:1.65;
+    color:var(--ink);outline:none;
+  }
+  textarea::placeholder{color:#a8a294;}
+
+  .run-row{padding:18px 0 6px;text-align:center;}
+  .run{
+    font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:.08em;
+    text-transform:uppercase;background:var(--green);color:#f4f1ea;border:none;
+    padding:14px 34px;border-radius:8px;cursor:pointer;transition:all .2s ease;
+    box-shadow:0 4px 14px rgba(31,69,54,.25);
+  }
+  .run:hover{background:var(--green-soft);transform:translateY(-1px);}
+  .run:disabled{opacity:.5;cursor:wait;transform:none;}
+
+  /* Output */
+  .out-empty{padding:40px 24px;text-align:center;color:#a8a294;font-style:italic;}
+  .out-section{padding:18px;border-bottom:1px solid var(--line);}
+  .out-section:last-child{border-bottom:none;}
+  .out-tag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--gold);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+  .out-tag::before{content:"";width:14px;height:1px;background:var(--gold);}
+  .out-body{font-size:15.5px;color:var(--ink);}
+  .out-body p{margin-bottom:9px;}
+  .out-body ul{list-style:none;}
+  .out-body li{padding-left:20px;position:relative;margin-bottom:7px;}
+  .out-body li::before{content:"→";position:absolute;left:0;color:var(--green-soft);}
+  .task-owner{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--gold);
+    background:rgba(154,123,63,.1);padding:1px 7px;border-radius:4px;margin-left:6px;}
+  .email-box{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 16px;}
+  .email-meta{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);
+    padding-bottom:8px;margin-bottom:10px;border-bottom:1px dashed var(--line);}
+
+  .reveal{opacity:0;transform:translateY(8px);animation:rise .5s ease forwards;}
+  @keyframes rise{to{opacity:1;transform:none;}}
+
+  /* Footer */
+  footer{margin-top:50px;padding:26px 0 50px;border-top:1px solid var(--line);
+    font-size:14px;color:var(--muted);}
+  footer code{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--green-soft);}
+  footer a{color:var(--green-soft);}
+  .skeleton{height:13px;background:linear-gradient(90deg,#e8e3d6 25%,#f0ecdf 50%,#e8e3d6 75%);
+    background-size:200% 100%;animation:shimmer 1.3s infinite;border-radius:4px;margin-bottom:9px;}
+  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="badge">AI Document Assistant · Prototype</div>
+    <h1>Turn messy client-meeting notes into finished documents.</h1>
+    <p class="lede">An adviser finishes a client review and types up scrappy notes. This tool reads them and produces a clean summary, a client-ready follow-up email, and an internal action list — work that otherwise eats an hour per meeting.</p>
+    <span class="demo-note"><span class="dot"></span>Demo mode — showing real generated output. Live version calls the Claude API via a secure backend.</span>
+  </header>
+
+  <section class="samples">
+    <div class="samples-label">Load a sample note</div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <div class="work">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Raw meeting note · input</span></div>
+      <textarea id="input" placeholder="Paste rough meeting notes here, or pick a sample above…"></textarea>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Structured output</span></div>
+      <div id="output"><div class="out-empty">Output appears here once you run the assistant.</div></div>
+    </div>
+  </div>
+
+  <div class="run-row">
+    <button class="run" id="run">Run assistant</button>
+  </div>
+
+  <footer>
+    <p>Built by Sarah Shen as a working prototype exploring how AI cuts repetitive document prep in financial advice workflows.</p>
+    <p style="margin-top:8px">Stack: vanilla JS front end + <code>claude-sonnet</code> via the Anthropic Messages API. In this hosted demo the API key is kept server-side, so the page ships with pre-generated real outputs rather than exposing a key in the browser.</p>
+  </footer>
+
+</div>
+
+<script>
+const SAMPLES = [
+  {
+    label: "Retirement review",
+    input: `met w/ David & Linda Chen this morning. both 58, want to retire at 63 ideally. current super combined ~890k. worried about market dip last quarter, Linda esp nervous. David still wants some growth exposure. talked about shifting to more balanced. they have investment property in Parramatta, mortgage nearly paid (~40k left). want to know if they should sell it before retiring or keep for rental income. Linda asked about aged care planning for her mother, said we'd send info. need to redo their risk profile, last one was 2021. David mentioned wanting to help daughter w house deposit ~100k in next 2 yrs. follow up: updated SOA, risk profile questionnaire, aged care fact sheet.`,
+    output: {
+      summary: [
+        "David & Linda Chen (both 58) are targeting retirement at 63, with combined super of approximately $890k.",
+        "Linda is notably anxious after last quarter's market dip; David still wants some growth exposure. The couple is open to shifting toward a more balanced allocation.",
+        "Open questions: whether to sell their near-paid-off Parramatta investment property (~$40k mortgage remaining) before retirement or retain it for rental income, and a planned $100k gift to their daughter for a home deposit within two years.",
+        "Linda requested aged-care planning information for her mother."
+      ],
+      email: {
+        to: "David & Linda Chen",
+        subject: "Following up on today's review — next steps",
+        body: `Hi David and Linda,\n\nThank you both for your time this morning. It was good to talk through your goal of retiring at 63 and to hear what's front of mind for each of you.\n\nWe'll get started on a few things: an updated risk profile (your last one was completed in 2021), a revised Statement of Advice reflecting a more balanced approach, and the aged-care information for Linda's mother that we mentioned.\n\nWe'll also model the two options for the Parramatta property — selling before retirement versus retaining it for rental income — so you can compare them clearly, alongside the planned support for your daughter.\n\nI'll be in touch once the documents are ready. Please reach out any time in the meantime.\n\nKind regards`
+      },
+      tasks: [
+        {t:"Reissue risk profile questionnaire (current one dated 2021)", o:"Adviser"},
+        {t:"Prepare updated Statement of Advice — balanced allocation", o:"Paraplanning"},
+        {t:"Send aged-care planning fact sheet for Linda's mother", o:"Adviser"},
+        {t:"Model sell-vs-retain scenarios for Parramatta property", o:"Paraplanning"},
+        {t:"Factor $100k daughter gift into 2-year cash-flow plan", o:"Paraplanning"}
+      ]
+    }
+  },
+  {
+    label: "New client onboarding",
+    input: `intro call w/ Priya Sharma, referred by the Nguyens. 34, software eng, base ~165k plus RSUs. no real plan currently, money sitting in savings (~70k) doing nothing. has HECS still (~22k). single, no dependents. wants to buy first home in 3-4 yrs, sydney, budget maybe 900k-1.1m. interested in ETFs but doesn't know where to start. salary sacrifice into super? not currently. asked about FHSS scheme. wants something "set and forget". next: send onboarding pack, fact find form, FHSS explainer. book follow up in 2 wks.`,
+    output: {
+      summary: [
+        "Priya Sharma (34, software engineer) was referred by the Nguyens. Base salary ~$165k plus RSUs, with ~$70k sitting idle in savings and ~$22k HECS outstanding.",
+        "She has no current financial plan and describes wanting a largely \"set and forget\" approach.",
+        "Primary goal: buying a first home in Sydney within 3–4 years, budget $900k–$1.1m.",
+        "Areas of interest she raised: getting started with ETFs, salary sacrificing into super, and eligibility for the First Home Super Saver (FHSS) scheme."
+      ],
+      email: {
+        to: "Priya Sharma",
+        subject: "Welcome — and next steps after our chat",
+        body: `Hi Priya,\n\nThank you for the call today, and thanks to the Nguyens for the introduction. It was great to hear about your plans, especially the goal of buying your first home in the next few years.\n\nTo get started, I'm sending through our onboarding pack and a short fact-find form. I've also included an explainer on the First Home Super Saver scheme, since you asked about it — it may fit your home-deposit timeline well.\n\nOnce you've had a chance to look through these, we'll book a follow-up in about two weeks to map out a simple, low-maintenance plan covering your savings, ETF options, and super.\n\nLooking forward to working together.\n\nKind regards`
+      },
+      tasks: [
+        {t:"Send onboarding pack and fact-find form", o:"Admin"},
+        {t:"Include First Home Super Saver scheme explainer", o:"Adviser"},
+        {t:"Book follow-up meeting in ~2 weeks", o:"Admin"},
+        {t:"Prepare initial ETF / salary-sacrifice options for review", o:"Paraplanning"},
+        {t:"Note HECS (~$22k) in deposit and cash-flow planning", o:"Paraplanning"}
+      ]
+    }
+  },
+  {
+    label: "Insurance check-in",
+    input: `quick review call Tom Webb. 41, married, 2 kids (7 and 4). has life + TPD through super but never reviewed since he set it up ~6yrs ago. just had pay rise, now ~140k. wife works part time. mortgage 680k. worried coverage too low now w kids. no income protection at all - flagged as gap. asked if trauma cover worth it. wants to keep premiums reasonable. mentioned a mate got cancer recently, made him think. next: pull current policy details, do needs analysis, quote IP + trauma options.`,
+    output: {
+      summary: [
+        "Tom Webb (41, married, two children aged 7 and 4) holds life and TPD cover through super that hasn't been reviewed in roughly six years.",
+        "His situation has changed materially: income now ~$140k after a pay rise, $680k mortgage, and a partner working part-time — he's concerned current cover is too low.",
+        "Clear gap identified: no income protection in place. Tom also asked whether trauma cover is worthwhile, prompted partly by a friend's recent cancer diagnosis.",
+        "He wants adequate protection while keeping premiums reasonable."
+      ],
+      email: {
+        to: "Tom Webb",
+        subject: "Your insurance review — what we'll look at next",
+        body: `Hi Tom,\n\nThanks for taking the time today. It makes sense to revisit your cover — a lot has changed in six years, including your income, the mortgage, and of course the kids.\n\nI'll pull together your current life and TPD policy details and run a proper needs analysis so we can see clearly whether your cover keeps pace with your situation. I'll also prepare income-protection quotes, since that's currently a gap, along with some trauma-cover options for you to weigh up.\n\nMy aim is to close the gaps while keeping premiums sensible. I'll send everything through for you to review before we talk again.\n\nKind regards`
+      },
+      tasks: [
+        {t:"Retrieve current life & TPD policy details", o:"Admin"},
+        {t:"Complete insurance needs analysis (post pay-rise, $680k mortgage)", o:"Paraplanning"},
+        {t:"Prepare income-protection quotes — flagged gap", o:"Adviser"},
+        {t:"Provide trauma-cover options with premium comparison", o:"Paraplanning"},
+        {t:"Frame recommendations around keeping premiums reasonable", o:"Adviser"}
+      ]
+    }
+  }
+];
+
+const chipsEl = document.getElementById('chips');
+const inputEl = document.getElementById('input');
+const outputEl = document.getElementById('output');
+const runBtn = document.getElementById('run');
+let active = -1;
+
+SAMPLES.forEach((s,i)=>{
+  const c = document.createElement('button');
+  c.className='chip'; c.textContent=s.label;
+  c.onclick=()=>{ active=i; document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active')); c.classList.add('active'); inputEl.value=s.input; outputEl.innerHTML='<div class="out-empty">Ready — press "Run assistant".</div>'; };
+  chipsEl.appendChild(c);
+});
+
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function nl2(t){return esc(t).replace(/\n/g,'<br>');}
+
+function render(o){
+  const tasks = o.tasks.map(x=>`<li>${esc(x.t)}<span class="task-owner">${esc(x.o)}</span></li>`).join('');
+  const summ = o.summary.map(p=>`<p>${esc(p)}</p>`).join('');
+  outputEl.innerHTML = `
+    <div class="out-section reveal" style="animation-delay:.05s">
+      <div class="out-tag">Meeting summary</div>
+      <div class="out-body">${summ}</div>
+    </div>
+    <div class="out-section reveal" style="animation-delay:.18s">
+      <div class="out-tag">Client follow-up email · draft</div>
+      <div class="out-body"><div class="email-box">
+        <div class="email-meta">To: ${esc(o.email.to)}<br>Subject: ${esc(o.email.subject)}</div>
+        <div>${nl2(o.email.body)}</div>
+      </div></div>
+    </div>
+    <div class="out-section reveal" style="animation-delay:.32s">
+      <div class="out-tag">Internal action list</div>
+      <div class="out-body"><ul>${tasks}</ul></div>
+    </div>`;
+}
+
+function skeleton(){
+  outputEl.innerHTML = `<div class="out-section">
+    <div class="out-tag">Generating…</div>
+    <div style="margin-top:14px">
+      ${'<div class="skeleton" style="width:'+[92,84,96,70].join('%"></div><div class="skeleton" style="width:')+'%"></div>'}
+    </div></div>`;
+}
+
+runBtn.onclick=()=>{
+  if(active<0){ outputEl.innerHTML='<div class="out-empty">Pick a sample note first.</div>'; return; }
+  runBtn.disabled=true; runBtn.textContent='Processing…'; skeleton();
+  setTimeout(()=>{ render(SAMPLES[active].output); runBtn.disabled=false; runBtn.textContent='Run assistant'; }, 1100);
+};
+</script>
+</body>
+</html>
